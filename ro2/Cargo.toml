@@ -19,7 +19,7 @@ chrono = { version="0.4.41", features =["serde"] }
 serde_json = "1.0.143" 
 libsql = "0.9.21"
 env_logger = "0.11.8"
-ferrisetw = { version="1.2.0", features=["time_rs"] }
+ferrisetw = { version="1.2.0", features=["time_rs", "serde"] }
 time = "0.3.43"
 netstat-esr = "0.8.1"
 log = "0.4.29"

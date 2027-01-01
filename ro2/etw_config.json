@@ -1,0 +1,84 @@
+{
+  "providers": [
+    {
+      "provider": "Microsoft-Windows-DNS-Client",
+      "guid": "1c95126e-7eea-49a9-a3fe-a378b03ddb4d",
+      "parser": "generic",
+      "enabled": true,
+      "src": "ETW_MSWINDNS",
+      "ts_type": "dnsevent_timestamp",
+      "event_ids": [1001, 3006, 3008, 3009, 3010, 3011, 3013, 3016, 3018, 3019, 3020],
+      "process_start_key": true,
+      "event_names": {
+        "1001": "DnsServerForInterface",
+        "3006": "task_03006",
+        "3008": "task_03008",
+        "3009": "task_03009",
+        "3010": "task_03010",
+        "3011": "task_03011",
+        "3013": "task_03013",
+        "3016": "task_03016",
+        "3018": "task_03018",
+        "3019": "task_03019",
+        "3020": "task_03020"
+      }
+    },
+    {
+      "provider": "Microsoft-Windows-Windows Defender",
+      "guid": "11cd958a-c507-4ef3-b3f2-5fd9dfbd2c78",
+      "parser": "generic",
+      "enabled": true,
+      "src": "ETW_WIN_DEFENDER",
+      "event_ids": [101, 1000, 1001, 1002, 1003, 1004, 1005, 1006, 1007, 1008, 1009, 1010, 1011, 1012, 1013, 1014, 1015, 1116, 1117, 1118, 1119, 1120, 1121, 1122, 1123, 1124, 1125, 1126, 1127, 1128, 1129, 1130, 1131, 1132, 1133, 1134, 1150, 1151, 1152, 1160]
+    },
+    {
+      "provider": "Microsoft-Windows-TCPIP",
+      "guid": "2f07e2ee-15db-40f1-90ef-9d7ba282188a",
+      "parser": "generic",
+      "enabled": true,
+      "src": "ETW_MSWINTCP",
+      "ts_type": "netevent_timestamp",
+      "event_ids": [1002],
+      "process_start_key": true,
+      "event_names": {
+        "1002": "TcpRequestConnect",
+        "1017": "TcpAcceptListenerComplete",
+        "1033": "TcpConnectTcbComplete",
+        "1300": "TcpConnectionRundown",
+        "1477": "TcpConnectionSummary1477"
+      }
+    },
+    {
+      "provider": "Microsoft-Windows-Kernel-Registry",
+      "guid": "70eb4f03-c1de-4f73-a051-33d13d5413bd",
+      "parser": "generic",
+      "enabled": true,
+      "src": "ETW_MSWINREG",
+      "ts_type": "regevent_timestamp",
+      "event_ids": [1, 3, 5, 6],
+      "event_names": {
+        "1": "task_0CreateKey",
+        "2": "task_0OpenKey",
+        "3": "task_0DeleteKey",
+        "4": "task_0QueryKey",
+        "5": "task_0SetValueKey",
+        "6": "task_0DeleteValueKey",
+        "7": "task_0QueryValueKey"
+      }
+    },
+    {
+      "provider": "Microsoft-Windows-Kernel-File",
+      "guid": "edd08927-9cc4-4e65-b970-c2560fb5c289",
+      "parser": "generic",
+      "enabled": true,
+      "src": "ETW_MSWINFILE",
+      "ts_type": "filevent_timestamp",
+      "event_ids": [26, 28, 30],
+      "event_names": {
+        "26": "DeletePath",
+        "28": "SetLinkPath",
+        "30": "CreateNewFile"
+      }
+    }
+  ]
+}

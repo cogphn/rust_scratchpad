@@ -1,3 +1,6 @@
+/*
+// All typed ETW parsers are now replaced by config-driven capture (etw_config.json + generic.rs);
+// the imports below are only needed by the commented-out typed parsers kept for reference.
 use std::sync::atomic::AtomicU32;
 use std::sync::atomic::Ordering;
 
@@ -6,19 +9,49 @@ use ferrisetw::provider::Provider;
 use ferrisetw::provider::TraceFlags;
 use ferrisetw::schema::Schema;
 use ferrisetw::schema_locator::SchemaLocator;
-use ferrisetw::trace::UserTrace;
 use ferrisetw::EventRecord;
 use ferrisetw::provider::EventFilter;
 
 static N_EVENTS: AtomicU32 = AtomicU32::new(0);
+*/
 
 pub mod templates;
+pub mod config;
+pub mod generic;
+/*
 use super::cache;
 use super::parser;
+*/
 
+use ferrisetw::trace::UserTrace;
 use ferrisetw::trace::TraceError;
+use std::fmt;
+
+/// Errors from starting an ETW trace. `ferrisetw::trace::TraceError` does not implement
+/// `std::error::Error`, so it is wrapped here.
+#[derive(Debug)]
+pub enum EtwStartError {
+    Config(String),
+    Trace(TraceError),
+}
+
+impl fmt::Display for EtwStartError {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        match self {
+            EtwStartError::Config(msg) => write!(f, "etw config error: {msg}"),
+            EtwStartError::Trace(err) => write!(f, "etw trace error: {err:?}"),
+        }
+    }
+}
+
+impl std::error::Error for EtwStartError {}
 
 
+/*
+ * Typed ETW parsers and provider callbacks for Microsoft-Windows-TCPIP, Kernel-Registry and
+ * Kernel-File. All three providers are now configured in etw_config.json (parser "generic") and
+ * started through generic::build_providers; this code is kept commented out for reference.
+ *
 fn hex_to_ipv4(hex_str: &str) -> Option<String> {
     if hex_str.len() != 16 {
         Some("Invalid arguments");
@@ -354,12 +387,18 @@ fn parse_etw_tcp_event(schema: &Schema, record: &EventRecord) {
 }
 
 
+ * end of commented TCPIP/Registry/File typed parsers
+ */
 pub fn stop_tcp_event_observer(trace: UserTrace) -> Result<(), TraceError> {
     return trace.stop();
 }
 
 // DNS
-
+/*
+ * Microsoft-Windows-DNS-Client is captured through etw_config.json now (parser "generic", see
+ * rtevents/etwevents/generic.rs). The typed DNS callback and parser below are kept commented out
+ * for reference until the remaining providers are migrated too.
+ *
 fn win_dns_etw_callback(record: &EventRecord, schema_locator: &SchemaLocator) {
     N_EVENTS.fetch_add(1, Ordering::SeqCst);
 
@@ -486,6 +525,10 @@ fn parse_dns_event(schema: &Schema, record: &EventRecord) {
 
 
 
+ */
+/*
+ * Microsoft-Windows-Kernel-Registry typed parser, replaced by the etw_config.json entry.
+ *
 fn parse_etw_reg_event(schema: &Schema, record: &EventRecord) {
     let parser = Parser::create(record, schema);
     
@@ -561,8 +604,10 @@ fn parse_etw_reg_event(schema: &Schema, record: &EventRecord) {
 }
 
 
-pub fn start_dns_event_observer() -> Result<UserTrace, TraceError> {
-
+ */
+pub fn start_dns_event_observer() -> Result<UserTrace, EtwStartError> {
+    /*
+    // Hardcoded DNS provider, replaced by the config-driven provider in etw_config.json.
     let win_dns_provider = Provider::by_guid("1c95126e-7eea-49a9-a3fe-a378b03ddb4d") // Microsoft-Windows-DNS-Client
         .add_callback(win_dns_etw_callback)
         .trace_flags(TraceFlags::EVENT_ENABLE_PROPERTY_PROCESS_START_KEY)
@@ -573,6 +618,22 @@ pub fn start_dns_event_observer() -> Result<UserTrace, TraceError> {
         .start_and_process();
 
     return trace;
+    */
+
+    // DNS-Client capture is now config-driven; this observer starts the configured providers.
+    let (cfg, source) = config::EtwConfig::load(None).map_err(EtwStartError::Config)?;
+    let enabled = cfg.enabled_providers().len();
+    println!(
+        "  [*] ETW config: {} provider(s) enabled, {} disabled, from {}",
+        enabled,
+        cfg.providers.len() - enabled,
+        source
+    );
+    let mut trace = UserTrace::new();
+    for provider in generic::build_providers(&cfg) {
+        trace = trace.enable(provider);
+    }
+    trace.start_and_process().map_err(EtwStartError::Trace)
 }
 
 pub fn stop_dns_event_observer(trace: UserTrace) -> Result<(), TraceError> {
@@ -580,19 +641,27 @@ pub fn stop_dns_event_observer(trace: UserTrace) -> Result<(), TraceError> {
 }
 
 
-pub fn start_etw_providers() -> Result<UserTrace, TraceError> { 
+pub fn start_etw_providers() -> Result<UserTrace, EtwStartError> { 
 
+    /*
+    // Microsoft-Windows-DNS-Client moved to config-driven capture: etw_config.json + generic::build_providers
+    // (enabled further down). Kept commented for reference.
     let dns_eid_filter = EventFilter::ByEventIds(vec![1001, 3006, 3008, 3009, 3016, 3018, 3019, 3010, 3011, 3020, 3013]);
-    let tcp_eid_filter = EventFilter::ByEventIds(vec![1002]);
-    let reg_eid_filter = EventFilter::ByEventIds(vec![1,3,5,6]);
-    //let secaudit_eid_filter = EventFilter::ByEventIds(vec![4688]);
-    let file_eid_filter = EventFilter::ByEventIds(vec![30, 28, 26]);
 
     let win_dns_provider = Provider::by_guid("1c95126e-7eea-49a9-a3fe-a378b03ddb4d") // Microsoft-Windows-DNS-Client
         .add_filter(dns_eid_filter)
         .add_callback(win_dns_etw_callback)
         .trace_flags(TraceFlags::EVENT_ENABLE_PROPERTY_PROCESS_START_KEY)
         .build();
+    */
+
+    /*
+    // Microsoft-Windows-TCPIP, Kernel-Registry and Kernel-File moved to config-driven capture
+    // (etw_config.json + generic::build_providers below). Kept commented for reference.
+    let tcp_eid_filter = EventFilter::ByEventIds(vec![1002]);
+    let reg_eid_filter = EventFilter::ByEventIds(vec![1,3,5,6]);
+    //let secaudit_eid_filter = EventFilter::ByEventIds(vec![4688]);
+    let file_eid_filter = EventFilter::ByEventIds(vec![30, 28, 26]);
 
     let ms_tcpip_provider = Provider::by_guid("2F07E2EE-15DB-40F1-90EF-9D7BA282188A") // Microsoft-Windows-TCPIP
         .add_filter(tcp_eid_filter)
@@ -619,15 +688,28 @@ pub fn start_etw_providers() -> Result<UserTrace, TraceError> {
         .build();
 
 
-    let trace = UserTrace::new()
-        .enable(win_dns_provider)
+    let old_trace = UserTrace::new()
+        //.enable(win_dns_provider) // migrated to config-driven capture (etw_config.json)
         .enable(ms_tcpip_provider)
         .enable(ms_reg_provider)
-        .enable(win_file_provider)
+        .enable(win_file_provider);
         //.enable(win_secaudit_provider) // not working - keep disabled for now 
-        .start_and_process();
+    */
 
-    trace
+    // All ETW providers now come from etw_config.json (parser "generic").
+    let (cfg, source) = config::EtwConfig::load(None).map_err(EtwStartError::Config)?;
+    let enabled = cfg.enabled_providers().len();
+    println!(
+        "  [*] ETW config: {} provider(s) enabled, {} disabled, from {}",
+        enabled,
+        cfg.providers.len() - enabled,
+        source
+    );
+    let mut trace = UserTrace::new();
+    for provider in generic::build_providers(&cfg) {
+        trace = trace.enable(provider);
+    }
+    trace.start_and_process().map_err(EtwStartError::Trace)
 }
 
 
